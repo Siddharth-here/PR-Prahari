@@ -1,0 +1,10 @@
+services:
+  pr-prahari-postgres:
+    image: postgres:17
+    container_name: pr-prahari_db
+    environment:
+      POSTGRES_DB: pr-prahari
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres1234
+    ports:
+      - "5439:5432"
