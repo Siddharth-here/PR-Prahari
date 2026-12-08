@@ -14,6 +14,7 @@ import {
   FieldGroup,
   FieldSet,
 } from "@/components/ui/field";
+import { GithubSignInForm } from "@/features/auth/components/github-sign-in-form";
 //import { GithubSignInForm } from '@/features/auth/components/github-sign-in-form';
 
 export const metadata: Metadata = {
@@ -49,7 +50,7 @@ const SignInPage = async ({ searchParams }: SignInPageProps) => {
         <FieldSet>
           <FieldGroup>
             <Field>
-              
+                <GithubSignInForm callbackUrl={callbackUrl} />
               <FieldDescription className="text-center">
                 We only request the permissions needed to identify your account.
                 You can revoke access anytime from GitHub settings.
@@ -63,3 +64,4 @@ const SignInPage = async ({ searchParams }: SignInPageProps) => {
 };
 
 export default SignInPage;
+export const instant = false
