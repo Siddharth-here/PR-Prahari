@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  allowedDevOrigins: ["duckbill-selective-faster.ngrok-free.dev"],
   turbopack: {
     rules: {
       "*.css": {
