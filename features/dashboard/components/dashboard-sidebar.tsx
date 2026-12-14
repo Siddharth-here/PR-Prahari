@@ -57,4 +57,6 @@ export function DashboardSidebar({ user, plan = "Pro" }: DashboardSidebarProps) 
       <SidebarRail />
     </Sidebar>
   );
-}
+} 
+
+  
