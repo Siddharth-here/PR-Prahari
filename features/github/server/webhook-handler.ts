@@ -1,4 +1,4 @@
-//import { inngest } from "@/features/inngest/client";
+import { inngest } from "@/features/inngest/client";
 import { savePullRequest } from "@/features/reviews/server/save-pull-request";
 import { getGithubApp } from "../utils/github-app";
 import { getUserIdByInstallationId } from "./installation";
@@ -8,7 +8,6 @@ import { prisma } from "@/lib/db";
 const REVIEWABLE_ACTIONS = ["opened", "synchronize", "reopened"];
 
 export type PullRequestWebhookPayload = {
-  /** Webhook action, e.g. `opened`, `synchronize`, `reopened` */
   action: string;
   /** GitHub App installation that received the event */
   installation: { id: number };

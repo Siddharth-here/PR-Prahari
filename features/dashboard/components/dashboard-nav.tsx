@@ -4,10 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutIcon ,
-  GitBranchIcon,
-  GithubLogoIcon,
   GearIcon,
 } from "@phosphor-icons/react";
+import { FolderGit, GitPullRequest } from "lucide-react";
 
 import {
   DASHBOARD_NAV_ITEMS,
@@ -25,7 +24,8 @@ import { GitHubIcon } from "@/features/auth/components/github-sign-in-form";
 
 const NAV_ICONS = {
   "layout-dashboard": LayoutIcon ,
-  "folder-git-2": GitBranchIcon,
+  "folder-git-2": FolderGit,
+  "git-pull-request": GitPullRequest,
   github: GitHubIcon,
   settings: GearIcon,
 } as const;
