@@ -47,6 +47,9 @@ Then use this structure if there are findings:
 type ReviewInput = {
     repoFullName: string;
     title: string;
+    contextSnippets: string[];  
+    repoContextSnippets: string[];
+
 };
 
 function buildRepoContextSection(repoContextSnippets: string[]) {
@@ -63,13 +66,20 @@ function buildRepoContextSection(repoContextSnippets: string[]) {
   ${repoContext}`;
 }
 
-export async function generateReview(input:ReviewInput) {
-    const {text} = await generateText({
+export async function generateReview(input: ReviewInput) {
+    const context = input.contextSnippets.join("\n\n---\n\n");
+    const repoContextSection = buildRepoContextSection(input.repoContextSnippets);
+
+    const { text } = await generateText({
         model: openrouter(REVIEW_MODEL),
         system: SYSTEM_PROMPT,
         prompt: `Repository: ${input.repoFullName}
-        pull request title: ${input.title}`
-    })
+  Pull request title: ${input.title}
+  
+  Code changes:
+  
+  ${context}${repoContextSection}`,
+    });
 
-    return text
+    return text;
 }

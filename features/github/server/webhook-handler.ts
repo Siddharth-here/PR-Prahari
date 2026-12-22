@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 const REVIEWABLE_ACTIONS = ["opened", "synchronize", "reopened"];
 
 export type PullRequestWebhookPayload = {
+  /** Webhook action, e.g. `opened`, `synchronize`, `reopened` */
   action: string;
   /** GitHub App installation that received the event */
   installation: { id: number };
@@ -31,6 +32,8 @@ async function isSignatureValid(payload: string, signature: string | null) {
   return app.webhooks.verify(payload, signature);
 }
 
+
+
 export async function handleGithubWebhook(request: Request) {
   const payload = await request.text();
   const signature = request.headers.get("x-hub-signature-256");
@@ -49,14 +52,34 @@ export async function handleGithubWebhook(request: Request) {
   const event = JSON.parse(payload) as PullRequestWebhookPayload;
 
   console.log("event", event);
+
   if (!REVIEWABLE_ACTIONS.includes(event.action)) {
     return Response.json({ received: true });
   }
 
-  const pullRequest = await savePullRequest(event)
+  const pullRequest = await savePullRequest(event);
 
-  // todo
-  // todo triggerreview job
+  const userId = await getUserIdByInstallationId(event.installation.id);
+
+  /*if(userId){
+    const allowed = await canUserReview(userId);
+    if(!allowed){
+      await prisma.pullRequest.update({
+        where:{
+          id:pullRequest.id
+        },
+        data:{
+          status:"rate_limited"
+        }
+      });
+      return Response.json({ received: true  , rateLimited:true});
+    }
+  }*/
+
+  await inngest.send({
+    name: "github/pr.received",
+    data: { pullRequestId: pullRequest.id },
+  });
 
   return Response.json({ received: true });
 }

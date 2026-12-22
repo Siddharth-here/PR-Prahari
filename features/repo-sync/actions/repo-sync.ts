@@ -20,6 +20,5 @@ export async function syncRepoCodebase(repoFullName: string, branch:string) {
         redirect(DASHBOARD_ROUTES.github)
     }
 
-
     await triggerRepoSync(installationId, repoFullName, branch)
 }
