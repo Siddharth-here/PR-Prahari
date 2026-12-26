@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useId, useState, type RefObject } from "react"
-import { motion, useReducedMotion } from "motion/react"
+import { motion, useReducedMotion, type Transition } from "motion/react"
 
 import { cn } from "@/lib/utils"
 
@@ -16,6 +16,10 @@ export interface AnimatedBeamProps {
   toRef: RefObject<HTMLElement | null>
   /** The curvature of the beam. */
   curvature?: number
+  /** Draw the beam as a wave instead of a single arc. */
+  wave?: boolean
+  /** Peak offset used when `wave` is enabled. */
+  amplitude?: number
   /** Whether the beam should be reversed. */
   reverse?: boolean
   /** The color of the beam. */
@@ -32,6 +36,8 @@ export interface AnimatedBeamProps {
   delay?: number
   /** The duration of the beam. */
   duration?: number
+  /** Easing used for the beam animation. */
+  ease?: Transition["ease"]
   /** The number of times the beam animation should repeat. */
   repeat?: number
   /** The delay between repeated beam animation cycles. */
@@ -52,14 +58,17 @@ export const AnimatedBeam: React.FC<AnimatedBeamProps> = ({
   fromRef,
   toRef,
   curvature = 0,
+  wave = false,
+  amplitude = 28,
   reverse = false, // Include the reverse prop
   duration = 5,
+  ease = [0.16, 1, 0.3, 1],
   delay = 0,
   pathColor = "gray",
   pathWidth = 2,
   pathOpacity = 0.2,
-  gradientStartColor = "#ffaa40",
-  gradientStopColor = "#9c40ff",
+  gradientStartColor = "#a1a1aa",
+  gradientStopColor = "#52525b",
   repeat = Infinity,
   repeatDelay = 0,
   startXOffset = 0,
@@ -121,10 +130,11 @@ export const AnimatedBeam: React.FC<AnimatedBeamProps> = ({
         const endY =
           rectB.top - containerRect.top + rectB.height / 2 + endYOffset
 
-        const controlY = startY - curvature
-        const d = `M ${startX},${startY} Q ${
-          (startX + endX) / 2
-        },${controlY} ${endX},${endY}`
+        const d = wave
+          ? buildWavePath(startX, startY, endX, endY, amplitude)
+          : `M ${startX},${startY} Q ${(startX + endX) / 2},${
+              startY - curvature
+            } ${endX},${endY}`
         setPathD(d)
       }
     }
@@ -151,6 +161,8 @@ export const AnimatedBeam: React.FC<AnimatedBeamProps> = ({
     fromRef,
     toRef,
     curvature,
+    wave,
+    amplitude,
     startXOffset,
     startYOffset,
     endXOffset,
@@ -165,7 +177,7 @@ export const AnimatedBeam: React.FC<AnimatedBeamProps> = ({
       height={svgDimensions.height}
       xmlns="http://www.w3.org/2000/svg"
       className={cn(
-        "pointer-events-none absolute top-0 left-0 transform-gpu stroke-2",
+        "pointer-events-none absolute top-0 left-0 transform-gpu overflow-visible stroke-2",
         className
       )}
       viewBox={`0 0 ${svgDimensions.width} ${svgDimensions.height}`}
@@ -211,7 +223,7 @@ export const AnimatedBeam: React.FC<AnimatedBeamProps> = ({
               : {
                   delay,
                   duration,
-                  ease: [0.16, 1, 0.3, 1], // https://easings.net/#easeOutExpo
+                  ease,
                   repeat,
                   repeatDelay,
                 }
@@ -229,4 +241,38 @@ export const AnimatedBeam: React.FC<AnimatedBeamProps> = ({
       </defs>
     </svg>
   )
+}
+
+function buildWavePath(
+  startX: number,
+  startY: number,
+  endX: number,
+  endY: number,
+  amplitude: number,
+) {
+  const dx = endX - startX
+  const dy = endY - startY
+  const horizontal = Math.abs(dx) >= Math.abs(dy)
+
+  if (horizontal) {
+    const q1 = startX + dx * 0.25
+    const mid = startX + dx * 0.5
+    const q3 = startX + dx * 0.75
+    const midY = startY + dy * 0.5
+    return `M ${startX},${startY} C ${q1},${startY - amplitude} ${q1},${
+      startY - amplitude
+    } ${mid},${midY} C ${q3},${endY + amplitude} ${q3},${
+      endY + amplitude
+    } ${endX},${endY}`
+  }
+
+  const q1 = startY + dy * 0.25
+  const mid = startY + dy * 0.5
+  const q3 = startY + dy * 0.75
+  const midX = startX + dx * 0.5
+  return `M ${startX},${startY} C ${startX - amplitude},${q1} ${
+    startX - amplitude
+  },${q1} ${midX},${mid} C ${endX + amplitude},${q3} ${
+    endX + amplitude
+  },${q3} ${endX},${endY}`
 }

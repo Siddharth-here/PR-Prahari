@@ -69,6 +69,7 @@ export const BackgroundBeams = React.memo(
           width="100%"
           height="100%"
           viewBox="0 0 696 316"
+          preserveAspectRatio="xMidYMid slice"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
@@ -103,19 +104,19 @@ export const BackgroundBeams = React.memo(
                   x1: ["0%", "100%"],
                   x2: ["0%", "95%"],
                   y1: ["0%", "100%"],
-                  y2: ["0%", `${93 + Math.random() * 8}%`],
+                  y2: ["0%", `${93 + (index % 8)}%`],
                 }}
                 transition={{
-                  duration: Math.random() * 10 + 10,
+                  duration: 10 + (index % 10),
                   ease: "easeInOut",
                   repeat: Infinity,
-                  delay: Math.random() * 10,
+                  delay: (index % 10) * 0.8,
                 }}
               >
-                <stop stopColor="#18CCFC" stopOpacity="0"></stop>
-                <stop stopColor="#18CCFC"></stop>
-                <stop offset="32.5%" stopColor="#6344F5"></stop>
-                <stop offset="100%" stopColor="#AE48FF" stopOpacity="0"></stop>
+                <stop stopColor="#a1a1aa" stopOpacity="0"></stop>
+                <stop stopColor="#a1a1aa"></stop>
+                <stop offset="32.5%" stopColor="#71717a"></stop>
+                <stop offset="100%" stopColor="#d4d4d8" stopOpacity="0"></stop>
               </motion.linearGradient>
             ))}
 

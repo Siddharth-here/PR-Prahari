@@ -22,7 +22,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full px-3 py-3 sm:px-4 sm:py-4">
-      <div className="mx-auto flex w-full max-w-5xl justify-center">
+      <div className="mx-auto flex w-full max-w-5xl justify-center font-heading">
         <PillNav
           logo="/logo2.svg"
           logoAlt="PR-Prahari home"
@@ -47,7 +47,7 @@ export function Navbar() {
               shimmerColor={isLight ? "#ffffff" : "#f4f4f5"}
               background={isLight ? "rgba(24, 24, 27, 1)" : "rgba(9, 9, 11, 1)"}
               borderRadius="999px"
-              className="h-11 gap-2 px-3 py-0 text-xs sm:px-4 sm:text-sm"
+              className="h-11 gap-2 px-3 py-0 text-xs sm:px-4 sm:text-sm font-heading"
             >
               <LogIn className="relative z-10 h-4 w-4" aria-hidden="true" />
               <span className="relative z-10">Sign in</span>
