@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { IconCheck } from "@tabler/icons-react";
 
 import PixelCard from "@/components/magicui/PixelCard";
@@ -54,6 +54,110 @@ const PLANS = [
   },
 ] as const;
 
+const CARD_SURFACE = {
+  dark: "bg-[linear-gradient(180deg,#17151c_0%,#0f0e13_100%)] shadow-[0_24px_48px_-24px_rgba(0,0,0,0.85),0_8px_18px_-10px_rgba(0,0,0,0.6)]",
+  light:
+    "bg-[linear-gradient(180deg,#ffffff_0%,#f6f6f8_100%)] shadow-[0_24px_48px_-26px_rgba(24,24,27,0.32),0_8px_18px_-12px_rgba(24,24,27,0.18)]",
+} as const;
+
+const CARD_RIM = {
+  dark: "pointer-events-none absolute inset-0 z-[2] rounded-[inherit] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08),inset_0_1px_0_rgba(255,255,255,0.06)]",
+  light:
+    "pointer-events-none absolute inset-0 z-[2] rounded-[inherit] shadow-[inset_0_0_0_1px_rgba(24,24,27,0.08),inset_0_1px_0_rgba(255,255,255,1)]",
+} as const;
+
+type Plan = (typeof PLANS)[number];
+
+function PlanCardBody({
+  plan,
+  isLight,
+  onCta,
+}: {
+  plan: Plan;
+  isLight: boolean;
+  onCta: () => void;
+}) {
+  return (
+    <div className="flex h-full w-full flex-col text-left">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="font-heading text-lg font-semibold tracking-tight text-foreground">
+            {plan.name}
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            {plan.description}
+          </p>
+        </div>
+        {plan.featured ? <Badge variant="secondary">Popular</Badge> : null}
+      </div>
+
+      <div className="mt-6 flex items-end gap-1.5">
+        <span className="font-heading text-4xl font-semibold tracking-tight text-foreground">
+          {plan.price}
+        </span>
+        {plan.suffix ? (
+          <span className="mb-1 text-sm text-muted-foreground">{plan.suffix}</span>
+        ) : null}
+      </div>
+
+      <ul className="mt-6 flex flex-1 flex-col gap-3">
+        {plan.features.map((feature) => (
+          <li
+            key={feature}
+            className="flex items-start gap-2 text-sm text-foreground"
+          >
+            <IconCheck
+              className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span>{feature}</span>
+          </li>
+        ))}
+      </ul>
+
+      <ShimmerButton
+        type="button"
+        shimmerColor={isLight ? "#ffffff" : "#f4f4f5"}
+        background={
+          plan.featured
+            ? isLight
+              ? "rgba(24, 24, 27, 1)"
+              : "rgba(9, 9, 11, 1)"
+            : isLight
+              ? "rgba(39, 39, 42, 1)"
+              : "rgba(24, 24, 27, 1)"
+        }
+        shimmerDuration={plan.featured ? "2.4s" : "3.2s"}
+        borderRadius="999px"
+        className="mt-8 h-11 w-full px-4 py-0 text-sm font-heading"
+        onClick={onCta}
+      >
+        <span className="relative z-10">{plan.cta}</span>
+      </ShimmerButton>
+    </div>
+  );
+}
+
+function StaticPlanCard({
+  theme,
+  children,
+}: {
+  theme: "dark" | "light";
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "relative grid h-auto min-h-[28rem] w-full place-items-stretch overflow-hidden rounded-[20px] p-6 sm:min-h-[30rem] sm:p-7",
+        CARD_SURFACE[theme],
+      )}
+    >
+      <div className="relative z-[1] h-full w-full">{children}</div>
+      <span aria-hidden="true" className={CARD_RIM[theme]} />
+    </div>
+  );
+}
+
 export function PricingSection() {
   const router = useRouter();
   const { resolvedTheme } = useTheme();
@@ -93,111 +197,63 @@ export function PricingSection() {
         </div>
 
         <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-5 md:grid-cols-3 md:gap-6">
-          {PLANS.map((plan, index) => (
-            <div
-              key={plan.id}
-              className={cn(
-                "relative h-full overflow-hidden rounded-[20px]",
-                plan.featured && "md:-translate-y-2",
-              )}
-            >
-              <PixelCard
-                theme={theme}
-                variant="default"
-                speed={18}
-                introDelay={index * 180}
-                trigger="always"
-                radius={20}
-                opacity={plan.featured ? 0.5 : 0.38}
-                fade={0.32}
-                spotlight={0}
-                glow={0}
-                clickPulse={false}
-                noFocus
-                className="h-auto min-h-[28rem] w-full place-items-stretch p-6 sm:min-h-[30rem] sm:p-7"
-              >
-                <div className="flex h-full w-full flex-col text-left">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-heading text-lg font-semibold tracking-tight text-foreground">
-                        {plan.name}
-                      </p>
-                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                        {plan.description}
-                      </p>
-                    </div>
-                    {plan.featured ? (
-                      <Badge variant="secondary">Popular</Badge>
-                    ) : null}
-                  </div>
-
-                  <div className="mt-6 flex items-end gap-1.5">
-                    <span className="font-heading text-4xl font-semibold tracking-tight text-foreground">
-                      {plan.price}
-                    </span>
-                    {plan.suffix ? (
-                      <span className="mb-1 text-sm text-muted-foreground">
-                        {plan.suffix}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  <ul className="mt-6 flex flex-1 flex-col gap-3">
-                    {plan.features.map((feature) => (
-                      <li
-                        key={feature}
-                        className="flex items-start gap-2 text-sm text-foreground"
-                      >
-                        <IconCheck
-                          className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <ShimmerButton
-                    type="button"
-                    shimmerColor={isLight ? "#ffffff" : "#f4f4f5"}
-                    background={
-                      plan.featured
-                        ? isLight
-                          ? "rgba(24, 24, 27, 1)"
-                          : "rgba(9, 9, 11, 1)"
-                        : isLight
-                          ? "rgba(39, 39, 42, 1)"
-                          : "rgba(24, 24, 27, 1)"
-                    }
-                    shimmerDuration={plan.featured ? "2.4s" : "3.2s"}
-                    borderRadius="999px"
-                    className="mt-8 h-11 w-full px-4 py-0 text-sm font-heading"
-                    onClick={() => goToPlan(plan.href)}
-                  >
-                    <span className="relative z-10">{plan.cta}</span>
-                  </ShimmerButton>
-                </div>
-              </PixelCard>
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-[inherit]"
-              >
-                <span
-                  className={cn(
-                    "absolute inset-y-[-18%] left-0 w-[46%] bg-gradient-to-r from-transparent to-transparent motion-safe:animate-gloss-sweep",
-                    isLight ? "via-white/75" : "via-white/22",
-                    plan.featured && (isLight ? "via-white/90" : "via-white/30"),
-                  )}
-                  style={{ animationDelay: `${index * 0.85}s` }}
-                />
-              </span>
-              <ShineBorder
-                borderWidth={plan.featured ? 1.6 : 1.2}
-                duration={plan.featured ? 8 : 12}
-                shineColor={shineColor}
+          {PLANS.map((plan, index) => {
+            const body = (
+              <PlanCardBody
+                plan={plan}
+                isLight={isLight}
+                onCta={() => goToPlan(plan.href)}
               />
-            </div>
-          ))}
+            );
+
+            return (
+              <div
+                key={plan.id}
+                className={cn(
+                  "relative h-full overflow-hidden rounded-[20px]",
+                  plan.featured && "md:-translate-y-2",
+                )}
+              >
+                {plan.featured ? (
+                  <PixelCard
+                    theme={theme}
+                    variant="default"
+                    speed={18}
+                    introDelay={index * 180}
+                    trigger="hover"
+                    radius={20}
+                    opacity={0.85}
+                    fade={0.32}
+                    clickPulse={false}
+                    noFocus
+                    className="h-auto min-h-[28rem] w-full place-items-stretch p-6 sm:min-h-[30rem] sm:p-7"
+                  >
+                    {body}
+                  </PixelCard>
+                ) : (
+                  <StaticPlanCard theme={theme}>{body}</StaticPlanCard>
+                )}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-[inherit]"
+                >
+                  <span
+                    className={cn(
+                      "absolute inset-y-[-18%] left-0 w-[46%] bg-gradient-to-r from-transparent to-transparent motion-safe:animate-gloss-sweep",
+                      isLight ? "via-white/75" : "via-white/22",
+                      plan.featured && (isLight ? "via-white/90" : "via-white/30"),
+                    )}
+                    style={{ animationDelay: `${index * 0.85}s` }}
+                  />
+                </span>
+                <ShineBorder
+                  borderWidth={plan.featured ? 1.6 : 1.2}
+                  duration={plan.featured ? 8 : 12}
+                  shineColor={shineColor}
+                />
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>

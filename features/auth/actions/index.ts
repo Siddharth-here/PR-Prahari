@@ -11,10 +11,16 @@ export async function signInWithGithub(formData: FormData) {
   const redirectTo = getSafeCallbackPath(
     typeof callback === "string" ? callback : null
   )
+  const errorCallbackURL =
+    redirectTo === DEFAULT_AUTH_CALLBACK
+      ? SIGN_IN_PATH
+      : `${SIGN_IN_PATH}?callbackUrl=${encodeURIComponent(redirectTo)}`;
+
   const result = await auth.api.signInSocial({
     body: {
       provider: "github",
-      callbackURL: redirectTo
+      callbackURL: redirectTo,
+      errorCallbackURL,
     },
     headers: await headers(),
   });
@@ -22,6 +28,8 @@ export async function signInWithGithub(formData: FormData) {
   if (result.url) {
     redirect(result.url);
   }
+
+  redirect(`${SIGN_IN_PATH}?error=sign_in_failed`);
 }
 
 export async function getServerSession() {

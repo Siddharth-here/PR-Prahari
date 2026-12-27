@@ -1,6 +1,11 @@
-import React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import type { Metadata } from "next";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
 import {
   Card,
   CardContent,
@@ -8,60 +13,78 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldSet,
-} from "@/components/ui/field";
+import { Separator } from "@/components/ui/separator";
 import { GithubSignInForm } from "@/features/auth/components/github-sign-in-form";
-//import { GithubSignInForm } from '@/features/auth/components/github-sign-in-form';
 
 export const metadata: Metadata = {
   title: "Sign in",
-  description: "Sign in to Chai AI Code Reviewer with your GitHub account.",
+  description: "Sign in to PR-Prahari with your GitHub account.",
 };
 
 type SignInPageProps = {
-  searchParams: Promise<{ callbackUrl?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; error?: string | string[] }>;
 };
 
-const SignInPage = async ({ searchParams }: SignInPageProps) => {
-  const { callbackUrl } = await searchParams;
+function firstParam(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function signInErrorMessage(error: string | undefined) {
+  if (!error) {
+    return null;
+  }
+
+  if (error === "access_denied") {
+    return "GitHub sign-in was cancelled.";
+  }
+
+  return "GitHub sign-in did not complete. Try again.";
+}
+
+export default async function SignInPage({ searchParams }: SignInPageProps) {
+  const params = await searchParams;
+  const callbackUrl = firstParam(params.callbackUrl);
+  const errorMessage = signInErrorMessage(firstParam(params.error));
+
   return (
-    <Card className="border-border/80 shadow-sm">
+    <Card>
       <CardHeader className="items-center text-center">
-        <div className="mb-6 flex justify-center pt-2">
+        <Link href="/" className="mb-1 flex flex-col items-center gap-2">
           <Image
             src="/logo2.svg"
-            alt="Chai AI Code Reviewer"
-            width={172}
-            height={172}
-            priority
-            className="text-foreground"
+            alt="PR-Prahari"
+            width={80}
+            height={80}
+            preload
+            className="h-16 w-auto object-contain"
           />
-        </div>
-        <CardTitle className="text-base">Welcome back</CardTitle>
+          <span className="font-heading text-sm font-medium text-foreground">
+            PR-Prahari
+          </span>
+        </Link>
+        <CardTitle className="text-xl">Sign in</CardTitle>
         <CardDescription>
-          Sign in with GitHub to review and manage your code.
+          Continue with GitHub to review pull requests.
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <FieldSet>
-          <FieldGroup>
-            <Field>
-                <GithubSignInForm callbackUrl={callbackUrl} />
-              <FieldDescription className="text-center">
-                We only request the permissions needed to identify your account.
-                You can revoke access anytime from GitHub settings.
-              </FieldDescription>
-            </Field>
-          </FieldGroup>
-        </FieldSet>
+      <CardContent className="flex flex-col gap-4">
+        {errorMessage ? (
+          <Alert variant="destructive">
+            <AlertTitle>Sign-in failed</AlertTitle>
+            <AlertDescription>{errorMessage}</AlertDescription>
+          </Alert>
+        ) : null}
+        <GithubSignInForm callbackUrl={callbackUrl} />
+        <Separator />
+        <Alert>
+          <AlertDescription>
+            GitHub is used only to identify your account. You can revoke access
+            anytime from GitHub settings.
+          </AlertDescription>
+        </Alert>
       </CardContent>
     </Card>
   );
-};
+}
 
-export default SignInPage;
-export const instant = false
+export const instant = false;
