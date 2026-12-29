@@ -13,8 +13,14 @@ export const syncRepoCodebaseFunction = inngest.createFunction({
     id: "sync-repo-codebas",
     triggers: { event: "repo/sync.requested" },
     onFailure: async ({ event }) => {
+        const repoSyncId = event.data.event.data.repoSyncId;
+
+        if (!repoSyncId) {
+            return;
+        }
+
         await prisma.repoSync.update({
-            where: { id: event.data.event.data.repoSyncId },
+            where: { id: repoSyncId },
             data: { status: "failed" },
         });
     }

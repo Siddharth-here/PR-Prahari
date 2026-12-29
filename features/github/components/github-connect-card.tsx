@@ -1,19 +1,21 @@
 "use client";
 
-import {
-  ArrowSquareOutIcon,
-  GithubLogoIcon,
-  PlugsIcon,
-} from "@phosphor-icons/react";
+import Link from "next/link";
+import { GithubLogoIcon } from "@phosphor-icons/react";
+import { ExternalLink, FolderGit2, Unplug } from "lucide-react";
 
-import type { GithubInstallationStatus } from "@/features/dashboard/lib/types";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
-  statusBadge,
-  statusButtonClass,
-} from "@/features/dashboard/lib/status-style";
-import { getGithubInstallUrl } from "@/features/github/utils/github-app";
-
-import { cn } from "@/lib/utils";
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -23,163 +25,174 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { DASHBOARD_ROUTES } from "@/features/dashboard/lib/routes";
+import type { GithubInstallationStatus } from "@/features/dashboard/lib/types";
+import { getGithubInstallUrl } from "@/features/github/utils/github-app";
 import { disconnectGithubApp } from "../actions";
-
 
 type GithubConnectCardProps = {
   userId: string;
   installation: GithubInstallationStatus;
 };
 
-function ConnectedDetails({ accountLogin }: { accountLogin: string | null }) {
-  return (
-    <p className="text-xs text-muted-foreground">
-      Installed for{" "}
-      <span className="font-medium text-green-700 dark:text-green-400">
-        @{accountLogin}
-      </span>
-      . The app can read repository metadata and post review comments on pull
-      requests.
-    </p>
-  );
-}
-
-function DisconnectedDetails() {
-  return (
-    <ul className="list-inside list-disc space-y-1 text-xs text-muted-foreground">
-      <li>Access public and private repositories you select</li>
-      <li>Receive webhooks for pull request events</li>
-      <li>Post AI-generated review comments on PRs</li>
-    </ul>
-  );
-}
-
-function ConnectedActions() {
-  return (
-    <form action={disconnectGithubApp}>
-      <Button
-        type="submit"
-        variant="outline"
-        className={statusButtonClass.danger}
-      >
-        <PlugsIcon />
-        Disconnect GitHub App
-      </Button>
-    </form>
-  );
-}
-
-function DisconnectedActions({ installUrl }: { installUrl: string }) {
-  return (
-    <a
-      href={installUrl}
-      className={cn(
-        "inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 disabled:pointer-events-none disabled:opacity-50",
-        statusButtonClass.success,
-      )}
-    >
-      <GithubLogoIcon />
-      Install GitHub App
-      <ArrowSquareOutIcon className="size-3 opacity-80" />
-    </a>
-  );
-}
-
-function ConnectionDetails({
-  connected,
-  accountLogin,
-}: {
-  connected: boolean;
-  accountLogin: string | null;
-}) {
-  if (connected) {
-    return <ConnectedDetails accountLogin={accountLogin} />;
+function getConfigureUrl(
+  installationId: number,
+  accountLogin: string | null,
+  accountType: string | null
+) {
+  if (accountType === "Organization" && accountLogin) {
+    return `https://github.com/organizations/${accountLogin}/settings/installations/${installationId}`;
   }
 
-  return <DisconnectedDetails />;
+  return `https://github.com/settings/installations/${installationId}`;
 }
 
-function ConnectionActions({
-    connected,
-    installUrl,
-}: {
-    connected: boolean;
-    installUrl: string;
-}) {
-    if (connected) {
-        return <ConnectedActions />;
-    }
+function getRepoAccessLabel(
+  repositorySelection: GithubInstallationStatus["repositorySelection"]
+) {
+  if (repositorySelection === "all") {
+    return "All repositories";
+  }
 
-    return <DisconnectedActions installUrl={installUrl} />;
+  if (repositorySelection === "selected") {
+    return "Selected repositories";
+  }
+
+  return "Repository access unavailable";
 }
 
-
-
-
+function DisconnectDialog() {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button type="button" variant="destructive">
+          <Unplug />
+          Disconnect
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Disconnect GitHub App?</AlertDialogTitle>
+          <AlertDialogDescription>
+            PR-Prahari will stop receiving pull request webhooks for this
+            account until you install the app again. Existing review history
+            stays in the dashboard.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <form action={disconnectGithubApp}>
+            <Button type="submit" variant="destructive">
+              Disconnect GitHub App
+            </Button>
+          </form>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
 
 export function GithubConnectCard({
   userId,
   installation,
 }: GithubConnectCardProps) {
-  const { connected, accountLogin } = installation;
-  // Install URL encodes userId so the callback can associate the installation.
   const installUrl = getGithubInstallUrl(userId);
 
-  let cardBorderClass = "border-border";
-  let iconWrapperClass = "border-border bg-muted";
-  let statusTone: "success" | "neutral" = "neutral";
-  let statusLabel = "Not connected";
-
-  if (connected) {
-    cardBorderClass = "border-green-500/30";
-    iconWrapperClass =
-      "border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400";
-    statusTone = "success";
-    statusLabel = "Connected";
-  }
-
-  return (
-    <div className="flex flex-1 flex-col gap-6 p-6">
-      <Card className={cn("max-w-2xl transition-colors", cardBorderClass)}>
+  if (!installation.connected || !installation.installationId) {
+    return (
+      <Card>
         <CardHeader>
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span
-                className={cn(
-                  "flex size-10 items-center justify-center rounded-none border",
-                  iconWrapperClass,
-                )}
-              >
-                <GithubLogoIcon className="size-5" />
-              </span>
-              <div>
-                <CardTitle>GitHub App</CardTitle>
-                <CardDescription>
-                  Install the Chai reviewer app on your GitHub account or
-                  organization to access public and private repositories.
-                </CardDescription>
-              </div>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <CardTitle>GitHub App</CardTitle>
+              <CardDescription>
+                Install the app to review pull requests on the repositories you
+                choose.
+              </CardDescription>
             </div>
-            <span className={statusBadge(statusTone)}>{statusLabel}</span>
+            <Badge variant="secondary">Not connected</Badge>
           </div>
         </CardHeader>
-
-        <CardContent className="space-y-4">
-          {connected ? (
-            <ConnectedDetails accountLogin={accountLogin} />
-          ) : (
-            <DisconnectedDetails />
-          )}
-        </CardContent>
-
-        <CardFooter className="flex flex-wrap gap-2">
-          {connected ? (
-            <ConnectedActions />
-          ) : (
-            <DisconnectedActions installUrl={installUrl} />
-          )}
+        <CardFooter>
+          <Button asChild>
+            <a href={installUrl}>
+              <GithubLogoIcon />
+              Install GitHub App
+            </a>
+          </Button>
         </CardFooter>
       </Card>
-    </div>
+    );
+  }
+
+  const accountLabel = installation.accountLogin
+    ? `@${installation.accountLogin}`
+    : "GitHub account";
+  const avatarUrl = installation.accountLogin
+    ? `https://github.com/${installation.accountLogin}.png`
+    : undefined;
+  const configureUrl = getConfigureUrl(
+    installation.installationId,
+    installation.accountLogin,
+    installation.accountType
+  );
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Avatar size="lg">
+              {avatarUrl ? (
+                <AvatarImage src={avatarUrl} alt={accountLabel} />
+              ) : null}
+              <AvatarFallback>
+                {(installation.accountLogin ?? "GH").slice(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <CardTitle>{accountLabel}</CardTitle>
+              <CardDescription>
+                {installation.accountType ?? "GitHub"} installation
+              </CardDescription>
+            </div>
+          </div>
+          <Badge>Connected</Badge>
+        </div>
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        <div className="flex flex-wrap gap-2">
+          <Badge variant="outline">
+            Installation {installation.installationId}
+          </Badge>
+          <Badge variant="secondary">
+            {getRepoAccessLabel(installation.repositorySelection)}
+          </Badge>
+        </div>
+        <Separator />
+        <p className="text-sm text-muted-foreground">
+          Configure repository access on GitHub, then sync those repositories
+          into Pinecone for context-aware reviews.
+        </p>
+      </CardContent>
+
+      <CardFooter className="flex flex-wrap gap-2">
+        <Button asChild variant="outline">
+          <a href={configureUrl} target="_blank" rel="noreferrer">
+            <ExternalLink />
+            Configure on GitHub
+          </a>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href={DASHBOARD_ROUTES.repos}>
+            <FolderGit2 />
+            Sync Repositories
+          </Link>
+        </Button>
+        <DisconnectDialog />
+      </CardFooter>
+    </Card>
   );
 }

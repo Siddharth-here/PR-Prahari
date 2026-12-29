@@ -33,5 +33,16 @@ export const githubReposInfiniteQuery = infiniteQueryOptions({
             return lastPage.page + 1
         }
     },
-    staleTime: REPOS_STALE_TIME
+    staleTime: REPOS_STALE_TIME,
+    refetchInterval: (query) => {
+        const pages = query.state.data?.pages ?? [];
+        const syncing = pages.some((page) =>
+            page.repos.some(
+                (repo: DashboardRepo) =>
+                    repo.syncStatus === "pending" || repo.syncStatus === "syncing",
+            ),
+        );
+
+        return syncing ? 2000 : false;
+    },
 })

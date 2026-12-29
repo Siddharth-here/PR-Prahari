@@ -1,9 +1,6 @@
-import { getServerSession } from "@/features/auth/actions";
-import { DASHBOARD_ROUTES } from "@/features/dashboard/lib/routes";
 import type { GithubInstallationStatus } from "@/features/dashboard/lib/types";
 import { getGithubApp } from "@/features/github/utils/github-app";
 import { prisma } from "@/lib/db";
-import { redirect } from "next/navigation";
 
 
 function getAccountLogin(
@@ -24,7 +21,24 @@ function getAccountLogin(
     return null;
 }
 function buildDisconnectedStatus(): GithubInstallationStatus {
-    return { connected: false, accountLogin: null, installedAt: null };
+    return {
+        connected: false,
+        accountLogin: null,
+        accountType: null,
+        installationId: null,
+        repositorySelection: null,
+        installedAt: null,
+    };
+}
+
+function getRepositorySelection(
+    value: string | undefined
+): GithubInstallationStatus["repositorySelection"] {
+    if (value === "all" || value === "selected") {
+        return value;
+    }
+
+    return null;
 }
 
 
@@ -39,9 +53,30 @@ export async function getInstallationStatus(userId: string) {
         return buildDisconnectedStatus()
     }
 
+    let accountLogin = installation.accountLogin;
+    let accountType = installation.accountType;
+    let repositorySelection: GithubInstallationStatus["repositorySelection"] = null;
+
+    try {
+        const app = getGithubApp();
+        const { data } = await app.octokit.request(
+            "GET /app/installations/{installation_id}",
+            { installation_id: installation.installationId }
+        );
+
+        accountLogin = getAccountLogin(data.account) ?? accountLogin;
+        accountType = data.target_type ?? accountType;
+        repositorySelection = getRepositorySelection(data.repository_selection);
+    } catch {
+        // Keep the stored installation details if GitHub is temporarily unavailable.
+    }
+
     return {
         connected: true,
-        accountLogin: installation.accountLogin,
+        accountLogin,
+        accountType,
+        installationId: installation.installationId,
+        repositorySelection,
         installedAt: installation.createdAt.toISOString()
     }
 }
@@ -56,6 +91,10 @@ export async function saveInstallation(userId: string, installationId: number) {
     )
 
     const accountLogin = getAccountLogin(data.account);
+    const existing = await prisma.githubInstallation.findUnique({
+        where: { userId },
+        select: { installationId: true },
+    });
 
     await prisma.githubInstallation.upsert({
         where: { userId },
@@ -71,6 +110,19 @@ export async function saveInstallation(userId: string, installationId: number) {
             accountType: data.target_type ?? null,
         }
     })
+
+    if (existing && existing.installationId !== installationId) {
+        await prisma.$transaction([
+            prisma.pullRequest.updateMany({
+                where: { installationId: existing.installationId },
+                data: { installationId },
+            }),
+            prisma.repoSync.updateMany({
+                where: { installationId: existing.installationId },
+                data: { installationId },
+            }),
+        ]);
+    }
 }
 
 

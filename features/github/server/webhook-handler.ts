@@ -4,6 +4,7 @@ import { getGithubApp } from "../utils/github-app";
 import { getUserIdByInstallationId } from "./installation";
 import { prisma } from "@/lib/db";
 import { canUserReview } from "@/features/billing/server/usage";
+import { getReviewPreferencesForUser } from "@/features/settings/server/get-settings";
 
 const REVIEWABLE_ACTIONS = ["opened", "synchronize", "reopened"];
 
@@ -62,6 +63,12 @@ export async function handleGithubWebhook(request: Request) {
   const userId = await getUserIdByInstallationId(event.installation.id);
 
   if(userId){
+    const preferences = await getReviewPreferencesForUser(userId);
+
+    if (!preferences.autoReviewEnabled) {
+      return Response.json({ received: true, autoReviewDisabled: true });
+    }
+
     const allowed = await canUserReview(userId);
     if(!allowed){
       await prisma.pullRequest.update({

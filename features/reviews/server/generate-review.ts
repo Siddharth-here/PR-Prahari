@@ -49,8 +49,22 @@ type ReviewInput = {
     title: string;
     contextSnippets: string[];  
     repoContextSnippets: string[];
-
+    severityThreshold?: "all" | "warnings" | "critical";
 };
+
+function getSeverityInstruction(
+    severityThreshold: ReviewInput["severityThreshold"]
+) {
+    if (severityThreshold === "critical") {
+        return "Only report critical issues. Skip suggestions and warnings.";
+    }
+
+    if (severityThreshold === "warnings") {
+        return "Report warnings and critical issues. Skip minor suggestions.";
+    }
+
+    return "Report suggestions, warnings, and critical issues.";
+}
 
 function buildRepoContextSection(repoContextSnippets: string[]) {
     if (repoContextSnippets.length === 0) {
@@ -75,6 +89,7 @@ export async function generateReview(input: ReviewInput) {
         system: SYSTEM_PROMPT,
         prompt: `Repository: ${input.repoFullName}
   Pull request title: ${input.title}
+  Review threshold: ${getSeverityInstruction(input.severityThreshold)}
   
   Code changes:
   

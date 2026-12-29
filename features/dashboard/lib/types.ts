@@ -27,6 +27,9 @@ export type DashboardRepo = {
 export type GithubInstallationStatus = {
   connected: boolean;
   accountLogin: string | null;
+  accountType: string | null;
+  installationId: number | null;
+  repositorySelection: "all" | "selected" | null;
   installedAt: string | null;
 };
 

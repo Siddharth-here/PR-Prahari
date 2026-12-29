@@ -34,14 +34,19 @@ export async function saveChunksToPinecone(
     }
 }
 
-export async function searchPrContext(namespace: string, query: string) {
+export type PrContextHit = {
+    filePath: string;
+    text: string;
+};
+
+export async function searchPrContextHits(namespace: string, query: string) {
     const index = getPineconeIndex();
 
     const response = await index.namespace(namespace).searchRecords({
         query: { topK: CONTEXT_RESULTS, inputs: { text: query } },
     });
 
-    const snippets: string[] = [];
+    const hits: PrContextHit[] = [];
 
     for (const hit of response.result.hits) {
         const fields = hit.fields as { text?: string; filePath?: string };
@@ -49,8 +54,24 @@ export async function searchPrContext(namespace: string, query: string) {
             continue;
         }
 
-        snippets.push(`File: ${fields.filePath ?? "unknown"}\n${fields.text}`);
+        hits.push({
+            filePath: fields.filePath ?? "unknown",
+            text: fields.text,
+        });
     }
 
-    return snippets;
+    return hits;
+}
+
+export function formatContextSnippets(hits: PrContextHit[]) {
+    return hits.map((hit) => `File: ${hit.filePath}\n${hit.text}`);
+}
+
+export function uniqueContextSources(hits: PrContextHit[]) {
+    return [...new Set(hits.map((hit) => hit.filePath))];
+}
+
+export async function searchPrContext(namespace: string, query: string) {
+    const hits = await searchPrContextHits(namespace, query);
+    return formatContextSnippets(hits);
 }

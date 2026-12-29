@@ -25,8 +25,11 @@ model User {
   image              String?
   plan               String              @default("free") // free | pro
   razorpaySubscriptionId String?
-  subscriptionStatus     String? // active | canceled | trialing
+  subscriptionStatus     String? // active | canceled | trialing | pending | halted
   subscriptionRenewsAt   DateTime?
+  autoReviewEnabled      Boolean             @default(true)
+  reviewSeverityThreshold String             @default("all") // all | warnings | critical
+  ignoredGlobPatterns    String?
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
   sessions           Session[]
@@ -51,19 +54,22 @@ model GithubInstallation {
 }
 
 model PullRequest {
-  id             String    @id @default(cuid())
-  installationId Int
-  repoFullName   String // e.g. "owner/repo"
-  prNumber       Int
-  title          String
-  authorLogin    String?
-  headSha        String // latest commit on the PR branch
-  baseBranch     String
-  status         String    @default("pending") // pending | processing | reviewed | rate_limited
-  reviewComment  String? // AI-generated markdown saved after review completes
-  reviewedAt     DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  id                  String    @id @default(cuid())
+  installationId      Int
+  repoFullName        String // e.g. "owner/repo"
+  prNumber            Int
+  title               String
+  authorLogin         String?
+  headSha             String // latest commit on the PR branch
+  baseBranch          String
+  status              String    @default("pending") // pending | processing | reviewed | rate_limited | failed
+  reviewComment       String? // AI-generated markdown saved after review completes
+  failureReason       String?
+  contextSnippetCount Int       @default(0)
+  contextSources      String? // JSON array of Pinecone file paths used as review context
+  reviewedAt          DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   @@unique([repoFullName, prNumber])
   @@map("pull_request")

@@ -1,3 +1,4 @@
+import { NonRetriableError } from "inngest";
 import { RepoFile } from "../types";
 import { prisma } from "@/lib/db";
 import { CodeChunk } from "@/features/reviews/types/review";
@@ -9,6 +10,7 @@ const MAX_FILE_SIZE_BYTES = 100_000;
 const MAX_FILES = 200;
 const MAX_CHUNK_LINES = 80;
 const UPSERT_BATCH_SIZE = 90;
+const STALE_SYNC_MS = 30 * 60 * 1000;
 
 const CODE_EXTENSIONS = [
   // JavaScript / TypeScript / Web
@@ -157,6 +159,18 @@ function buildChunkId(filePath: string, part: number) {
   return `repo--${filePath}--part-${part}`;
 }
 
+function getErrorStatus(error: unknown) {
+  if (typeof error === "object" && error !== null && "status" in error) {
+    return typeof error.status === "number" ? error.status : null;
+  }
+
+  return null;
+}
+
+function isPermanentGithubError(status: number | null) {
+  return status === 401 || status === 403 || status === 404;
+}
+
 export function chunkRepoFiles(files: RepoFile[]): CodeChunk[] {
   const chunks: CodeChunk[] = [];
 
@@ -188,29 +202,53 @@ export async function getRepoFiles(
   repoFullName: string,
   branch: string
 ): Promise<RepoFile[]> {
-  const app = getGithubApp();
-  const octokit = await app.getInstallationOctokit(installationId);
   const [owner, repo] = repoFullName.split("/");
 
-  const { data: tree } = await octokit.request(
-    "GET /repos/{owner}/{repo}/git/trees/{tree_sha}",
-    { owner, repo, tree_sha: branch, recursive: "1" }
-  );
+  try {
+    const app = getGithubApp();
+    const octokit = await app.getInstallationOctokit(installationId);
 
-  const entries = tree.tree.filter(isIndexableFile).slice(0, MAX_FILES);
-  const files: RepoFile[] = [];
+    let tree: TreeEntry[];
 
-  for (const entry of entries) {
-    const { data: blob } = await octokit.request(
-      "GET /repos/{owner}/{repo}/git/blobs/{file_sha}",
-      { owner, repo, file_sha: entry.sha! }
-    );
+    try {
+      const response = await octokit.request(
+        "GET /repos/{owner}/{repo}/git/trees/{tree_sha}",
+        { owner, repo, tree_sha: branch, recursive: "1" }
+      );
+      tree = response.data.tree;
+    } catch (error) {
+      if (getErrorStatus(error) === 409) {
+        return [];
+      }
+      throw error;
+    }
 
-    const content = Buffer.from(blob.content, "base64").toString("utf-8");
-    files.push({ filePath: entry.path!, content });
+    const entries = tree.filter(isIndexableFile).slice(0, MAX_FILES);
+    const files: RepoFile[] = [];
+
+    for (const entry of entries) {
+      const { data: blob } = await octokit.request(
+        "GET /repos/{owner}/{repo}/git/blobs/{file_sha}",
+        { owner, repo, file_sha: entry.sha! }
+      );
+
+      const content = Buffer.from(blob.content, "base64").toString("utf-8");
+      files.push({ filePath: entry.path!, content });
+    }
+
+    return files;
+  } catch (error) {
+    const status = getErrorStatus(error);
+
+    if (isPermanentGithubError(status)) {
+      throw new NonRetriableError(
+        `GitHub could not read ${repoFullName} (${status})`,
+        { cause: error }
+      );
+    }
+
+    throw error;
   }
-
-  return files;
 }
 
 
@@ -257,13 +295,32 @@ export async function saveRepoChunks(namespace: string, chunks: CodeChunk[]) {
 export async function getRepoSyncStatuses(repoFullNames: string[]) {
   const syncs = await prisma.repoSync.findMany({
     where: { repoFullName: { in: repoFullNames } },
-    select: { repoFullName: true, status: true },
+    select: { id: true, repoFullName: true, status: true, updatedAt: true },
   });
+
+  const staleIds = syncs
+    .filter((sync) => {
+      const inProgress = sync.status === "pending" || sync.status === "syncing";
+      return inProgress && Date.now() - sync.updatedAt.getTime() > STALE_SYNC_MS;
+    })
+    .map((sync) => sync.id);
+
+  if (staleIds.length > 0) {
+    await prisma.repoSync.updateMany({
+      where: {
+        id: { in: staleIds },
+        status: { in: ["pending", "syncing"] },
+      },
+      data: { status: "failed" },
+    });
+  }
 
   const statusByRepo: Record<string, string> = {};
 
   for (const sync of syncs) {
-    statusByRepo[sync.repoFullName] = sync.status;
+    statusByRepo[sync.repoFullName] = staleIds.includes(sync.id)
+      ? "failed"
+      : sync.status;
   }
 
   return statusByRepo;
@@ -280,8 +337,16 @@ export async function triggerRepoSync(
     update: { installationId, branch, status: "pending" },
   });
 
-  await inngest.send({
-    name: "repo/sync.requested",
-    data: { repoSyncId: repoSync.id },
-  });
+  try {
+    await inngest.send({
+      name: "repo/sync.requested",
+      data: { repoSyncId: repoSync.id },
+    });
+  } catch (error) {
+    await prisma.repoSync.update({
+      where: { id: repoSync.id },
+      data: { status: "failed" },
+    });
+    throw error;
+  }
 }

@@ -1,3 +1,4 @@
+import AnimatedContent from "@/components/magicui/AnimatedContent";
 import { CtaSection } from "@/features/marketing/components/cta-section";
 import { FaqSection } from "@/features/marketing/components/faq-section";
 import { FeaturesGrid } from "@/features/marketing/components/features-grid";
@@ -8,23 +9,40 @@ import { PricingSection } from "@/features/marketing/components/pricing-section"
 export default function LandingPage() {
   return (
     <div className="flex w-full flex-col">
-      <HeroSection
-        headline="Review pull requests with a clearer signal."
-        subheadline="Catch risk earlier, keep reviews focused, and ship with more confidence."
-        primaryCtaLabel="Get started"
-        secondaryCtaLabel="See how it works"
-        secondaryCtaHref="#how-it-works"
-      />
+      <AnimatedContent
+        trigger="mount"
+        distance={36}
+        duration={0.7}
+        className="w-full"
+      >
+        <HeroSection
+          headline="Review pull requests with a clearer signal."
+          subheadline="Catch risk earlier, keep reviews focused, and ship with more confidence."
+          primaryCtaLabel="Get started"
+          secondaryCtaLabel="See how it works"
+          secondaryCtaHref="#how-it-works"
+        />
+      </AnimatedContent>
 
-      <FeaturesGrid />
+      <AnimatedContent distance={48} duration={0.75} className="w-full">
+        <FeaturesGrid />
+      </AnimatedContent>
 
-      <HowItWorks />
+      <AnimatedContent distance={48} duration={0.75} className="w-full">
+        <HowItWorks />
+      </AnimatedContent>
 
-      <PricingSection />
+      <AnimatedContent distance={48} duration={0.75} className="w-full">
+        <PricingSection />
+      </AnimatedContent>
 
-      <FaqSection />
+      <AnimatedContent distance={40} duration={0.7} className="w-full">
+        <FaqSection />
+      </AnimatedContent>
 
-      <CtaSection />
+      <AnimatedContent distance={40} duration={0.7} className="w-full">
+        <CtaSection />
+      </AnimatedContent>
     </div>
   );
 }
