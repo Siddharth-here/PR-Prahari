@@ -37,6 +37,7 @@ export interface AnimatedContentProps extends Omit<HTMLAttributes<HTMLDivElement
   onStart?: () => void;
   onComplete?: () => void;
   onDisappearanceComplete?: () => void;
+  initiallyVisible?: boolean;
   className?: string;
   style?: CSSProperties;
 }
@@ -80,13 +81,16 @@ const AnimatedContent = ({
   onStart,
   onComplete,
   onDisappearanceComplete,
+  initiallyVisible = false,
   className = '',
   style,
   ...props
 }: AnimatedContentProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const callbacksRef = useRef({ onStart, onComplete, onDisappearanceComplete });
-  callbacksRef.current = { onStart, onComplete, onDisappearanceComplete };
+  useIsomorphicLayoutEffect(() => {
+    callbacksRef.current = { onStart, onComplete, onDisappearanceComplete };
+  }, [onStart, onComplete, onDisappearanceComplete]);
 
   useIsomorphicLayoutEffect(() => {
     const el = ref.current;
@@ -236,11 +240,12 @@ const AnimatedContent = ({
     scrub,
     disappearAfter,
     disappearDuration,
-    disappearEase
+    disappearEase,
+    initiallyVisible
   ]);
 
   return (
-    <div ref={ref} className={['invisible', className].filter(Boolean).join(' ')} style={style} {...props}>
+    <div ref={ref} className={[initiallyVisible ? '' : 'invisible', className].filter(Boolean).join(' ')} style={style} {...props}>
       {children}
     </div>
   );

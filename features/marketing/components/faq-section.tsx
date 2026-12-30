@@ -72,8 +72,8 @@ export function FaqSection() {
             Questions, answered
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Clean, accessible answers on repo privacy, Pinecone data retention,
-            GitHub App permissions, and Razorpay billing.
+            Answers on repository privacy, Pinecone retention, GitHub App
+            permissions, and Razorpay billing.
           </p>
         </div>
 

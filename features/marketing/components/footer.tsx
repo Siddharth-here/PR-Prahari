@@ -39,7 +39,7 @@ export function Footer() {
           </nav>
         </div>
         <p className="pb-8 text-xs text-muted-foreground">
-          © 2026 PR-Prahari
+          © 2026 PR-Prahari. Automated AI guardrails for every pull request.
         </p>
       </div>
     </footer>

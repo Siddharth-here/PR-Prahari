@@ -75,11 +75,11 @@ export function FeaturesGrid() {
             Product capabilities
           </Badge>
           <h2 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Features
+            Everything a pull request review needs
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Review pull requests with repository context, automated checks, and
-            comments that point to the exact risk.
+            GitHub webhooks, repository context, and review comments that point
+            to the exact risk.
           </p>
         </div>
 

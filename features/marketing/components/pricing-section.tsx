@@ -189,10 +189,10 @@ export function PricingSection() {
             Plans
           </Badge>
           <h2 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Pricing
+            Start free, upgrade when reviews become daily
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Simple plans that grow with your review workflow.
+            Free includes 5 AI reviews each month. Pro removes the monthly cap.
           </p>
         </div>
 

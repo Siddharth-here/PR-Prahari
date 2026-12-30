@@ -47,10 +47,10 @@ export function Navbar() {
               shimmerColor={isLight ? "#ffffff" : "#f4f4f5"}
               background={isLight ? "rgba(24, 24, 27, 1)" : "rgba(9, 9, 11, 1)"}
               borderRadius="999px"
-              className="h-11 gap-2 px-3 py-0 text-xs sm:px-4 sm:text-sm font-heading"
+              className="h-11 min-w-[5.75rem] gap-2 px-3 py-0 text-xs font-heading sm:px-4 sm:text-sm"
             >
               <LogIn className="relative z-10 h-4 w-4" aria-hidden="true" />
-              <span className="relative z-10">Sign in</span>
+              <span className="relative z-10 whitespace-nowrap">Sign in</span>
             </ShimmerButton>
           }
         />

@@ -166,7 +166,7 @@ export function HeroSection({
                   <span className="me-3 inline-block w-6 select-none text-end opacity-50">
                     41
                   </span>
-                  const signature = req.headers.get("x-razorpay-signature");
+                  const signature = req.headers.get(&quot;x-razorpay-signature&quot;);
                 </CodeBlockLine>
                 <CodeBlockLine
                   variant="removed"

@@ -68,11 +68,11 @@ export function HowItWorks() {
             Review pipeline
           </Badge>
           <h2 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            How it works
+            From webhook to review comment
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            GitHub Webhook to Inngest Worker to Pinecone Vector Sync to AI PR
-            Review.
+            A pull request event is queued, matched against indexed repository
+            context, and posted back to GitHub as an AI review.
           </p>
         </div>
 
